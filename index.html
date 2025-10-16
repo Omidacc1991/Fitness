@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت برنامه تمرینی</title>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #007BFF;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #17a2b8;
+            --dark-bg: #1a1d24;
+            --dark-container: #252931;
+            --dark-input: #323843;
+            --dark-border: #4a5162;
+            --light-text: #f1f1f1;
+            --secondary-text: #a0a8b7;
+        }
+        body { 
+            font-family: 'Vazirmatn', sans-serif; 
+            background-color: var(--dark-bg);
+            color: var(--light-text);
+            margin: 0; 
+            padding: 20px; 
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: auto; 
+            background: var(--dark-container); 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            border: 1px solid var(--dark-border);
+        }
+        h1, h2 { 
+            text-align: center; 
+            color: white; 
+            border-bottom-color: var(--primary-color);
+        }
+        h1 { border-bottom: none; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .form-group { position: relative; display: flex; flex-direction: column; }
+        label { margin-bottom: 8px; font-weight: 500; color: var(--secondary-text); }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid var(--dark-border); border-radius: 8px; box-sizing: border-box; font-family: inherit; font-size: 1rem; background-color: var(--dark-input); color: var(--light-text); }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25); }
+        .btn { padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; color: white; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.9; }
+        .btn-primary { background-color: var(--success-color); }
+        .btn-success { background-color: var(--primary-color); }
+        .btn-danger { background-color: var(--danger-color); font-size: 0.8rem; padding: 5px 10px; }
+        .btn-warning { background-color: var(--warning-color); color: #212529; }
+        .btn-info { background-color: var(--info-color); }
+        #exercisesContainer { border: 1px solid var(--dark-border); border-radius: 8px; padding: 15px; margin-top: 20px; counter-reset: exercise-counter; }
+        
+        /* === تغییر اصلی: چیدمان گرید اصلاح شد تا نام حرکت بزرگتر شود === */
+        .exercise-row { display: grid; grid-template-columns: 30px 0.15fr 5fr 1.5fr auto; gap: 10px; align-items: center; margin-bottom: 10px; }
+        
+        .exercise-row::before { content: counter(exercise-counter); counter-increment: exercise-counter; color: var(--secondary-text); font-weight: bold; }
+        .exercise-row input { padding: 8px; }
+        .exercises-list { counter-reset: exercise-counter; }
+        .suggestions-list { display: none; position: absolute; top: 100%; background-color: var(--dark-input); border: 1px solid var(--dark-border); border-radius: 8px; width: 100%; max-height: 200px; overflow-y: auto; z-index: 1000; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .suggestion-item { padding: 10px; cursor: pointer; }
+        .suggestion-item:hover { background-color: var(--primary-color); }
+        .suggestion-item small { color: var(--secondary-text); display: block; }
+        #searchInput { width: 100%; padding: 12px; font-size: 1.1rem; border: 1px solid var(--dark-border); border-radius: 8px; margin-bottom: 20px; box-sizing: border-box; background-color: var(--dark-input); color: var(--light-text); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; border-bottom: 1px solid var(--dark-border); text-align: right; }
+        th { background-color: #323843; color: var(--light-text); }
+        tr:hover { background-color: #2f343d; }
+        .actions button { margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>مدیریت برنامه تمرینی</h1>
+    <form id="planForm">
+        <input type="hidden" id="planId">
+        <h2>اطلاعات هنرجو</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="client_name">نام هنرجو</label>
+                <input type="text" id="client_name" required autocomplete="off">
+                <div id="clientSuggestions" class="suggestions-list"></div>
+            </div>
+            <div class="form-group">
+                <label for="client_mobile">موبایل</label>
+                <input type="text" id="client_mobile">
+            </div>
+            <div class="form-group">
+                <label for="client_weight">وزن (کیلوگرم)</label>
+                <input type="text" id="client_weight" placeholder="مثال: 75">
+            </div>
+            <div class="form-group">
+                <label for="plan_date">تاریخ برنامه</label>
+                <input type="date" id="plan_date" required>
+            </div>
+            <div class="form-group">
+                <label for="first_visit_date">تاریخ اولین مراجعه</label>
+                <input type="date" id="first_visit_date">
+            </div>
+            <div class="form-group">
+                <label for="body_check_date">تاریخ مشاهده بدن</label>
+                <input type="date" id="body_check_date">
+            </div>
+            <div class="form-group">
+                <label for="plan_goal">هدف برنامه</label>
+                <select id="plan_goal">
+                    <option value="">انتخاب کنید...</option>
+                    <option value="افزایش حجم">افزایش حجم</option>
+                    <option value="کاهش وزن">کاهش وزن</option>
+                    <option value="آمادگی جسمانی">آمادگی جسمانی</option>
+                    <option value="قدرتی">قدرتی</option>
+                </select>
+            </div>
+        </div>
+
+        <h2>برنامه تمرینی</h2>
+        <div id="daysContainer">
+            <!-- روزهای تمرینی به صورت داینامیک اینجا اضافه می‌شوند -->
+        </div>
+        <button type="button" id="addDayBtn" class="btn btn-success" style="margin-top: 15px;">افزودن روز تمرینی</button>
+
+        <div class="form-group" style="margin-top: 20px;">
+            <label for="notes">توضیحات کلی مربی</label>
+            <textarea id="notes" rows="3"></textarea>
+        </div>
+
+        <div style="text-align: left; margin-top: 20px;">
+            <button type="submit" class="btn btn-primary">ذخیره برنامه</button>
+        </div>
+    </form>
+
+    <hr style="margin: 40px 0; border-color: var(--dark-border);">
+
+    <h2>لیست برنامه‌های ثبت شده</h2>
+    <input type="text" id="searchInput" placeholder="جستجو بر اساس نام هنرجو یا نام حرکت...">
+
+    <table id="plansTable">
+        <thead>
+            <tr>
+                <th>نام هنرجو</th>
+                <th>وزن</th>
+                <th>هدف</th>
+                <th>تاریخ برنامه</th>
+                <th>حرکات</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody id="plansList"></tbody>
+    </table>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const planForm = document.getElementById('planForm');
+    const daysContainer = document.getElementById('daysContainer');
+    const addDayBtn = document.getElementById('addDayBtn');
+    const plansList = document.getElementById('plansList');
+    const planIdInput = document.getElementById('planId');
+    const searchInput = document.getElementById('searchInput');
+
+    let allPlans = [];
+
+    const createExerciseRow = (container, exercise = {}) => {
+        const row = document.createElement('div');
+        row.className = 'exercise-row';
+        row.innerHTML = `
+            <span></span>
+            <input type="text" class="exercise-name" placeholder="نام حرکت" value="${exercise.name || ''}" required>
+            <input type="text" class="exercise-sets" placeholder="ست" value="${exercise.sets || ''}">
+            <input type="text" class="exercise-reps" placeholder="تعداد حرکت" value="${exercise.reps || ''}">
+            <button type="button" class="btn btn-danger remove-exercise-btn">حذف</button>
+        `;
+        container.appendChild(row);
+    };
+
+    const createDayBlock = (day = {}) => {
+        const dayBlock = document.createElement('div');
+        dayBlock.className = 'day-block';
+        
+        const dayId = `day-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        
+        dayBlock.innerHTML = `
+            <div class="day-header">
+                <input type="text" class="day-title" placeholder="عنوان روز (مثال: روز اول - سینه)" value="${day.dayTitle || ''}" required>
+                <button type="button" class="btn btn-success add-exercise-to-day-btn" data-target="${dayId}">افزودن حرکت</button>
+                <button type="button" class="btn btn-danger remove-day-btn">حذف روز</button>
+            </div>
+            <div class="exercises-list" id="${dayId}">
+                <div class="exercise-row" style="font-weight: bold; color: var(--secondary-text);">
+                    <span>#</span>
+                    <span>نام حرکت</span>
+                    <span>ست</span>
+                    <span>تعداد حرکت</span>
+                    <span></span>
+                </div>
+            </div>
+        `;
+        daysContainer.appendChild(dayBlock);
+
+        const exercisesListContainer = dayBlock.querySelector(`#${dayId}`);
+        if (day.exercises && Array.isArray(day.exercises)) {
+            day.exercises.forEach(ex => createExerciseRow(exercisesListContainer, ex));
+        } else {
+            createExerciseRow(exercisesListContainer);
+        }
+    };
+
+    addDayBtn.addEventListener('click', () => createDayBlock());
+
+    daysContainer.addEventListener('click', (e) => {
+        if (e.target.classList.contains('add-exercise-to-day-btn')) {
+            const targetId = e.target.dataset.target;
+            const container = document.getElementById(targetId);
+            createExerciseRow(container);
+        }
+        if (e.target.classList.contains('remove-day-btn')) {
+            e.target.closest('.day-block').remove();
+        }
+        if (e.target.classList.contains('remove-exercise-btn')) {
+            e.target.closest('.exercise-row').remove();
+        }
+    });
+
+    createDayBlock();
+
+    planForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const days = [];
+        document.querySelectorAll('.day-block').forEach(dayBlock => {
+            const dayTitle = dayBlock.querySelector('.day-title').value;
+            if (!dayTitle) return;
+
+            const exercises = [];
+            dayBlock.querySelectorAll('.exercise-row').forEach(row => {
+                const nameInput = row.querySelector('.exercise-name');
+                if (nameInput && nameInput.value) {
+                    exercises.push({
+                        name: nameInput.value,
+                        sets: row.querySelector('.exercise-sets').value,
+                        reps: row.querySelector('.exercise-reps').value,
+                    });
+                }
+            });
+            days.push({ dayTitle, exercises });
+        });
+
+        if (days.length === 0) {
+            alert('لطفا حداقل یک روز تمرینی با عنوان مشخص وارد کنید.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('id', planIdInput.value);
+        formData.append('client_name', document.getElementById('client_name').value);
+        formData.append('client_mobile', document.getElementById('client_mobile').value);
+        formData.append('client_weight', document.getElementById('client_weight').value);
+        formData.append('plan_date', document.getElementById('plan_date').value);
+        formData.append('first_visit_date', document.getElementById('first_visit_date').value);
+        formData.append('body_check_date', document.getElementById('body_check_date').value);
+        formData.append('plan_goal', document.getElementById('plan_goal').value);
+        formData.append('notes', document.getElementById('notes').value);
+        formData.append('exercises', JSON.stringify(days));
+
+        fetch('api_gym.php', { method: 'POST', body: formData })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                planForm.reset();
+                planIdInput.value = '';
+                daysContainer.innerHTML = '';
+                createDayBlock();
+                fetchPlans();
+            } else {
+                alert('خطا در ذخیره‌سازی: ' + data.message);
+            }
+        });
+    });
+
+    const renderPlans = () => {
+        const searchTerm = searchInput.value.toLowerCase();
+        const filteredPlans = allPlans.filter(plan => {
+            let days;
+            try { days = JSON.parse(plan.exercises); } catch(e) { days = []; }
+            
+            const hasMatch = Array.isArray(days) && days.some(day => 
+                (day.dayTitle && day.dayTitle.toLowerCase().includes(searchTerm)) ||
+                (Array.isArray(day.exercises) && day.exercises.some(ex => ex.name.toLowerCase().includes(searchTerm)))
+            );
+            
+            return (plan.client_name.toLowerCase().includes(searchTerm) || hasMatch);
+        });
+
+        plansList.innerHTML = '';
+        filteredPlans.forEach(plan => {
+            let days;
+            try { days = JSON.parse(plan.exercises); } catch (e) { days = []; }
+            
+            let exercisesHtml = '';
+            if (Array.isArray(days)) {
+                days.forEach(day => {
+                    exercisesHtml += `<strong>${day.dayTitle || 'بدون عنوان'}:</strong><ul>`;
+                    if(Array.isArray(day.exercises)) {
+                        day.exercises.forEach(ex => {
+                            exercisesHtml += `<li>${ex.name || ''}: ${ex.sets || ''} ست ${ex.reps || ''} تکرار</li>`;
+                        });
+                    }
+                    exercisesHtml += '</ul>';
+                });
+            }
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${plan.client_name || ''}</td>
+                <td>${plan.client_weight || ''}</td>
+                <td>${plan.plan_goal || ''}</td>
+                <td>${plan.plan_date ? new Date(plan.plan_date).toLocaleDateString('fa-IR') : ''}</td>
+                <td>${exercisesHtml}</td>
+                <td class="actions">
+                    <button class="btn btn-warning" onclick="editPlan(${plan.id})">ویرایش</button>
+                    <button class="btn btn-danger" onclick="deletePlan(${plan.id})">حذف</button>
+                    <button class="btn btn-info" onclick="printPlan(${plan.id})">چاپ</button>
+                </td>
+            `;
+            plansList.appendChild(row);
+        });
+    };
+
+    const fetchPlans = () => {
+        fetch('api_gym.php')
+            .then(response => response.json())
+            .then(data => {
+                allPlans = data;
+                renderPlans();
+            });
+    };
+
+    searchInput.addEventListener('input', renderPlans);
+
+    window.editPlan = (id) => {
+        const plan = allPlans.find(p => p.id == id);
+        if (plan) {
+            planIdInput.value = plan.id;
+            document.getElementById('client_name').value = plan.client_name;
+            document.getElementById('client_mobile').value = plan.client_mobile;
+            document.getElementById('client_weight').value = plan.client_weight;
+            document.getElementById('plan_date').value = plan.plan_date;
+            document.getElementById('first_visit_date').value = plan.first_visit_date;
+            document.getElementById('body_check_date').value = plan.body_check_date;
+            document.getElementById('plan_goal').value = plan.plan_goal;
+            document.getElementById('notes').value = plan.notes;
+
+            daysContainer.innerHTML = '';
+            try {
+                const days = JSON.parse(plan.exercises);
+                if (Array.isArray(days) && days.length > 0) {
+                    days.forEach(day => createDayBlock(day));
+                } else {
+                    createDayBlock();
+                }
+            } catch (e) { createDayBlock(); }
+            
+            window.scrollTo(0, 0);
+        }
+    };
+
+    window.deletePlan = (id) => {
+        if (confirm('آیا از حذف این برنامه مطمئن هستید؟')) {
+            const formData = new FormData();
+            formData.append('action', 'delete');
+            formData.append('id', id);
+            fetch('api_gym.php', { method: 'POST', body: formData })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') fetchPlans();
+                    else alert('خطا در حذف: ' + data.message);
+                });
+        }
+    };
+
+    window.printPlan = (id) => {
+        const plan = allPlans.find(p => p.id == id);
+        if (!plan) return;
+
+        let days;
+        try { days = JSON.parse(plan.exercises); } catch (e) { days = []; }
+
+        let planHtml = '';
+        if (Array.isArray(days)) {
+            days.forEach(day => {
+                planHtml += `<h3>${day.dayTitle || 'روز تمرینی'}</h3>`;
+                planHtml += `<table class="print-table">
+                    <thead><tr><th>#</th><th>حرکت</th><th>ست</th><th>تعداد حرکت</th></tr></thead>
+                    <tbody>`;
+                if (Array.isArray(day.exercises)) {
+                    day.exercises.forEach((ex, index) => {
+                        planHtml += `<tr>
+                            <td>${index + 1}</td>
+                            <td>${ex.name || ''}</td>
+                            <td>${ex.sets || ''}</td>
+                            <td>${ex.reps || ''}</td>
+                        </tr>`;
+                    });
+                }
+                planHtml += `</tbody></table>`;
+            });
+        }
+
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+            <html><head><title>برنامه تمرینی ${plan.client_name}</title>
+            <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+            <style>
+                body { font-family: 'Vazirmatn', sans-serif; direction: rtl; padding: 20px; }
+                h1 { text-align: center; }
+                .print-header { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 20px; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+                .print-table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 30px; font-size: 0.9rem; }
+                .print-table th, .print-table td { border: 1px solid #ccc; padding: 10px; text-align: right; }
+                .print-table th { background-color: #f2f2f2; }
+                .notes { margin-top: 20px; padding: 10px; border: 1px solid #eee; border-radius: 8px; }
+            </style></head><body>
+                <h1>مدیریت برنامه تمرینی هنرجویان حمید صفائی</h1>
+                <div class="print-header">
+                    <div><strong>هنرجو:</strong> ${plan.client_name}</div>
+                    <div><strong>وزن:</strong> ${plan.client_weight || ''} کیلوگرم</div>
+                    <div><strong>هدف:</strong> ${plan.plan_goal || ''}</div>
+                    <div><strong>تاریخ برنامه:</strong> ${new Date(plan.plan_date).toLocaleDateString('fa-IR')}</div>
+                    <div><strong>اولین مراجعه:</strong> ${plan.first_visit_date ? new Date(plan.first_visit_date).toLocaleDateString('fa-IR') : ''}</div>
+                    <div><strong>مشاهده بدن:</strong> ${plan.body_check_date ? new Date(plan.body_check_date).toLocaleDateString('fa-IR') : ''}</div>
+                </div>
+                ${planHtml}
+                <div class="notes">
+                    <h3>توضیحات مربی:</h3>
+                    <p>${plan.notes || 'توضیحات خاصی ثبت نشده است.'}</p>
+                </div>
+                <script>window.onload=function(){window.print();window.close();}<\/script>
+            </body></html>
+        `);
+        printWindow.document.close();
+    };
+
+    const clientInput = document.getElementById('client_name');
+    const clientSuggestions = document.getElementById('clientSuggestions');
+    clientInput.addEventListener('input', () => {
+        const term = clientInput.value;
+        if (term.length < 1) {
+            clientSuggestions.style.display = 'none';
+            return;
+        }
+        const formData = new FormData();
+        formData.append('action', 'autocomplete');
+        formData.append('term', term);
+        fetch('api_gym.php', { method: 'POST', body: formData })
+            .then(response => response.json())
+            .then(data => {
+                clientSuggestions.innerHTML = '';
+                if (data.length > 0) {
+                    data.forEach(item => {
+                        const div = document.createElement('div');
+                        div.className = 'suggestion-item';
+                        div.innerHTML = `<strong>${item.client_name}</strong><small>${item.client_mobile || ''}</small>`;
+                        div.addEventListener('click', () => {
+                            clientInput.value = item.client_name;
+                            document.getElementById('client_mobile').value = item.client_mobile || '';
+                            clientSuggestions.style.display = 'none';
+                        });
+                        clientSuggestions.appendChild(div);
+                    });
+                    clientSuggestions.style.display = 'block';
+                } else {
+                    clientSuggestions.style.display = 'none';
+                }
+            });
+    });
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.form-group')) {
+            clientSuggestions.style.display = 'none';
+        }
+    });
+
+    fetchPlans();
+});
+</script>
+
+</body>
+</html>
